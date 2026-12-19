@@ -2518,13 +2518,24 @@ function zirp(wann) {
 }
 function zirpsPlanen() {
   if (!audio || !zustand.ton || audio.state !== "running") return;
+  // getOutputTimestamp sagt, welcher Audio-Zeitpunkt gerade wirklich aus dem Lautsprecher kommt.
+  // audio.currentTime allein läuft auf iPhones je nach Sitzung um bis zu 250 ms versetzt.
+  const ts = audio.getOutputTimestamp ? audio.getOutputTimestamp() : null;
+  const gueltig = ts && ts.performanceTime > 0 && ts.contextTime > 0;
+  const perfJetzt = performance.now();
   const ms = jetztMs();
-  const verzoegerung = (audio.outputLatency || audio.baseLatency || 0) * 1000;
   for (let grenze = Math.ceil(ms / 500) * 500; grenze < ms + 300; grenze += 500) {
     if (geplant.has(grenze)) continue;
+    const perfZiel = perfJetzt + (grenze - ms);
+    let wann;
+    if (gueltig) {
+      wann = ts.contextTime + (perfZiel - ts.performanceTime) / 1000;
+    } else {
+      wann = audio.currentTime + (grenze - ms) / 1000 - (audio.outputLatency || audio.baseLatency || 0);
+    }
+    if (wann <= audio.currentTime + 0.01) continue; // zu knapp: nicht ungenau spielen
     geplant.add(grenze);
-    const abstand = (grenze - ms - verzoegerung) / 1000;
-    if (abstand > 0.01) zirp(audio.currentTime + abstand);
+    zirp(wann);
   }
   if (geplant.size > 20) for (const g of geplant) if (g < ms - 2000) geplant.delete(g);
 }

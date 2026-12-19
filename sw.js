@@ -1,5 +1,5 @@
 // Offline-Speicher für die Sync-Seite. Version erhöhen, wenn sich index.html ändert.
-const CACHE = "kamera-sync-v1";
+const CACHE = "kamera-sync-v2";
 const DATEIEN = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
